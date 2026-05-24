@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::content})}">
+<div th:fragment="content">
+    <h1>Welcome to Paddy Disease Management</h1>
+    <p>Total Diseases in Database: <span th:text="${count}">0</span></p>
+    <a href="/add-form" class="btn btn-success">Add New Disease</a>
+</div>
+</html>

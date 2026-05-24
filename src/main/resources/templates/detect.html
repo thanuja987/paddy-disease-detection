@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rice Disease Detection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #2e7d32;
+        }
+        #status {
+            margin: 15px;
+            font-weight: bold;
+            font-size: 18px;
+            color: blue;
+        }
+        #image-preview {
+            max-width: 400px;
+            max-height: 400px;
+            margin: 20px auto;
+            border: 3px solid #4caf50;
+            border-radius: 8px;
+            display: none;
+        }
+        input[type="file"] {
+            margin: 20px;
+            padding: 10px;
+            font-size: 16px;
+        }
+        #label-container {
+            margin-top: 20px;
+        }
+        #label-container div {
+            margin: 10px auto;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 12px;
+            background: white;
+            max-width: 400px;
+        }
+     .top-prediction {
+            color: #d32f2f;
+            font-size: 24px!important;
+            border-top: 2px solid #ff9800;
+            border-bottom: 2px solid #ff9800;
+        }
+    </style>
+</head>
+<body>
+    <h1>Rice Leaf Disease Detection</h1>
+    <p>Upload a rice leaf image to detect disease</p>
+    <div id="status">Loading model...</div>
+
+    <input type="file" id="image-upload" accept="image/*">
+    <br>
+    <img id="image-preview">
+    <br>
+    <div id="label-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <script type="text/javascript">
+        const MODEL_URL = "/";
+        let model, maxPredictions;
+        let modelLoaded = false;
+
+        async function init() {
+            const status = document.getElementById("status");
+            try {
+                status.innerHTML = "Loading model...";
+                status.style.color = "blue";
+
+                const modelURL = MODEL_URL + "model.json";
+                const metadataURL = MODEL_URL + "metadata.json";
+
+                model = await tmImage.load(modelURL, metadataURL);
+                maxPredictions = model.getTotalClasses();
+                modelLoaded = true;
+
+                status.innerHTML = "Model loaded successfully - Upload an image";
+                status.style.color = "green";
+            } catch (error) {
+                status.innerHTML = "ERROR: " + error.message;
+                status.style.color = "red";
+                console.error("Model load error:", error);
+            }
+        }
+
+        document.getElementById("image-upload").addEventListener("change", async function(e) {
+            if (!modelLoaded) {
+                alert("Model not loaded yet. Wait for green text.");
+                return;
+            }
+
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const img = document.getElementById("image-preview");
+            img.src = URL.createObjectURL(file);
+            img.style.display = "block";
+
+            img.onload = async function() {
+                document.getElementById("status").innerHTML = "Predicting...";
+                document.getElementById("status").style.color = "orange";
+
+                const prediction = await model.predict(img, false);
+                prediction.sort((a, b) => b.probability - a.probability);
+
+                const labelContainer = document.getElementById('label-container');
+                labelContainer.innerHTML = "";
+
+                for (let i = 0; i < maxPredictions; i++) {
+                    const classPrediction = prediction[i].className + ": " + (prediction[i].probability * 100).toFixed(2) + "%";
+                    const div = document.createElement("div");
+                    div.innerHTML = classPrediction;
+
+                    if (i === 0) {
+                        div.className = "top-prediction";
+                    }
+                    labelContainer.appendChild(div);
+                }
+                document.getElementById("status").innerHTML = "Done! Upload another image";
+                document.getElementById("status").style.color = "green";
+            };
+        });
+
+        init();
+    </script>
+</body>
+</html>
